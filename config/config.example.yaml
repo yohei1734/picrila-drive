@@ -1,0 +1,43 @@
+app:
+  host: "127.0.0.1"
+  port: 8787
+  public_base_url: "http://127.0.0.1:8787"
+  secret_key: "change-this-secret"
+  db_path: "./output/picrila_drive.sqlite3"
+  sessions_root: "./output/sessions"
+  download_root: "./output/downloads"
+  drive_oauth_token_root: "./output/drive_oauth_tokens"
+
+auth:
+  required: true
+  allow_open_registration: false
+  registration_code: ""
+
+features:
+  drive_mode_enabled: true
+  admin_drive_cache: false
+
+integration:
+  mode: "picrila_drive"
+
+google_drive:
+  mock_mode: false
+  oauth_config: "../secrets/drive_config.yaml"
+  oauth_client_config: "../secrets/google_oauth_client.json"
+  client_id: ""
+  client_secret: ""
+  project_id: ""
+  token_path: "./output/drive_oauth_tokens/default.json"
+  parent_drive_path: "Picrila/Drive"
+  make_public: true
+  cache_root_folder_name: "_picrila_drive_cache"
+  cache_folder_name_template: "{album_id}"
+  folder_name_template: "drive_{album_id}"
+  scopes:
+    - "https://www.googleapis.com/auth/drive.file"
+
+proofing:
+  drive_thumb_width: 640
+  drive_full_width: 1600
+  drive_media_local_cache: false
+  drive_cache_max_mb: 450

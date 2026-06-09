@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: piclira-drive
+    runtime: python
+    rootDir: .
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --bind 0.0.0.0:$PORT wsgi:app
+    envVars:
+      - key: PICLIRA_DRIVE_CONFIG
+        value: config/config.example.yaml
+      - key: PICLIRA_DRIVE_PUBLIC_BASE_URL
+        value: https://drive.piclira.com
+      - key: PICLIRA_DRIVE_SECRET_KEY
+        generateValue: true
+      - key: PICLIRA_DRIVE_DB_PATH
+        value: /var/data/picrila_drive.sqlite3
+      - key: PICLIRA_DRIVE_SESSIONS_ROOT
+        value: /var/data/sessions
+      - key: PICLIRA_DRIVE_DOWNLOAD_ROOT
+        value: /var/data/downloads
+      - key: PICLIRA_DRIVE_DRIVE_OAUTH_TOKEN_ROOT
+        value: /var/data/drive_oauth_tokens
+      - key: PICLIRA_DRIVE_GOOGLE_DRIVE_TOKEN_PATH
+        value: /var/data/drive_oauth_tokens/default.json
+      - key: PICLIRA_DRIVE_GOOGLE_CLOUD_PROJECT_ID
+        value: lyrical-beach-498905-m5
+      - key: PICLIRA_DRIVE_GOOGLE_DRIVE_PARENT_PATH
+        value: Picrila/Drive
+      - key: PICLIRA_DRIVE_FEATURE_DRIVE_MODE_ENABLED
+        value: "true"
+      - key: PICLIRA_DRIVE_GOOGLE_DRIVE_MOCK_MODE
+        value: "false"
+      - key: PICLIRA_DRIVE_DRIVE_MEDIA_LOCAL_CACHE
+        value: "false"
+    disk:
+      name: piclira-drive-data
+      mountPath: /var/data
+      sizeGB: 5

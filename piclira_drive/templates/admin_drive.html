@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow,noarchive">
+    <title>Drive Admin | Picrila Drive</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='drive.css', v=asset_version) }}">
+    <style>
+      body.admin-drive-body { background: #f4f1eb; color: #1f1a17; margin: 0; }
+      .admin-shell { max-width: 1320px; margin: 0 auto; padding: 32px 20px 64px; }
+      .admin-hero { display: grid; gap: 20px; grid-template-columns: 1.2fr .8fr; align-items: start; margin-bottom: 28px; }
+      .admin-panel { background: rgba(255,255,255,.82); border: 1px solid rgba(31,26,23,.08); border-radius: 24px; padding: 24px; backdrop-filter: blur(18px); box-shadow: 0 20px 60px rgba(31,26,23,.08); }
+      .admin-panel h1, .admin-panel h2 { margin: 0 0 12px; }
+      .admin-grid { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); }
+      .admin-fields { display: grid; gap: 14px; }
+      .admin-field { display: grid; gap: 8px; }
+      .admin-field label, .admin-subtitle { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: rgba(31,26,23,.68); }
+      .admin-input, .admin-select, .admin-textarea { width: 100%; border: 1px solid rgba(31,26,23,.12); border-radius: 14px; padding: 12px 14px; background: rgba(255,255,255,.94); font: inherit; color: inherit; box-sizing: border-box; }
+      .admin-textarea { min-height: 112px; resize: vertical; }
+      .admin-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+      .admin-button { border: 0; border-radius: 999px; padding: 11px 18px; font: inherit; cursor: pointer; background: #1f1a17; color: #fff; }
+      .admin-button.secondary { background: rgba(31,26,23,.08); color: #1f1a17; }
+      .admin-meta { display: grid; gap: 8px; font-size: 14px; }
+      .admin-status { min-height: 24px; font-size: 14px; }
+      .admin-status[data-kind="error"] { color: #9d2b2b; }
+      .admin-status[data-kind="success"] { color: #1d6a43; }
+      .admin-cover-picker { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .admin-cover-choice { border: 1px solid rgba(31,26,23,.12); border-radius: 16px; background: #fff; padding: 8px; cursor: pointer; display: grid; gap: 8px; }
+      .admin-cover-choice.active { border-color: #1f1a17; box-shadow: 0 0 0 2px rgba(31,26,23,.12); }
+      .admin-cover-choice img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 10px; display: block; }
+      .admin-cover-choice span { font-size: 12px; color: rgba(31,26,23,.68); }
+      .admin-preview-card { overflow: hidden; border-radius: 24px; background: #fff; border: 1px solid rgba(31,26,23,.08); }
+      .admin-preview-hero { position: relative; min-height: 320px; background-size: cover; background-position: center; display: flex; align-items: end; }
+      .admin-preview-overlay { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(19,15,12,.1), rgba(19,15,12,.72)); }
+      .admin-preview-copy { position: relative; z-index: 1; color: #fff; padding: 24px; }
+      .admin-preview-copy h3 { margin: 6px 0 0; font-size: 32px; line-height: 1.1; }
+      .admin-preview-body { padding: 18px; }
+      .admin-preview-notice { margin: 0 0 16px; line-height: 1.6; }
+      .admin-preview-grid { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .admin-preview-grid figure { margin: 0; }
+      .admin-preview-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; display: block; }
+      .admin-preview-grid figcaption { margin-top: 6px; font-size: 11px; color: rgba(31,26,23,.68); }
+      @media (max-width: 960px) {
+        .admin-hero, .admin-grid { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body class="admin-drive-body">
+    <main class="admin-shell" aria-label="Drive Admin">
+      <section class="admin-hero">
+        <div class="admin-panel">
+          <div class="brand-lockup">
+            <p class="eyebrow">Drive Admin</p>
+          </div>
+          <h1>Picrila Drive 管理画面</h1>
+          <p>Studio AN 本体から切り出した Drive 用の最小管理 UI です。公開ページ設定、共有 URL、簡易プレビューをここで独立して持たせます。</p>
+          <div class="admin-actions">
+            <button id="copyDriveShareUrlHero" type="button" class="admin-button">共有URLをコピー</button>
+            <a class="admin-button secondary" href="{{ session.share_url }}" target="_blank" rel="noreferrer">公開ページを開く</a>
+          </div>
+        </div>
+        <aside class="admin-panel admin-meta">
+          <div><strong>Session</strong><br>{{ session.id }}</div>
+          <div><strong>Admin token</strong><br>{{ session.admin_token }}</div>
+          <div><strong>Mode</strong><br>{{ features.mode }}</div>
+          <div><strong>Drive OAuth</strong><br><span id="googleDriveConnectionStatus">{{ "Connected" if drive_oauth.connected else "Not connected" }}</span></div>
+          <div id="adminStatus" class="admin-status" aria-live="polite"></div>
+        </aside>
+      </section>
+
+      <section class="admin-grid">
+        <div class="admin-fields">
+          <section class="admin-panel">
+            <h2>Album settings</h2>
+            <div class="admin-fields">
+              <div class="admin-field">
+                <label for="adminAlbumTitle">Album title</label>
+                <input id="adminAlbumTitle" class="admin-input" type="text" value="{{ session.title }}">
+              </div>
+              <div class="admin-field">
+                <label for="adminDriveLayout">Layout</label>
+                <select id="adminDriveLayout" class="admin-select">
+                  <option value="editorial">Editorial</option>
+                  <option value="grid">Grid</option>
+                  <option value="minimal">Minimal</option>
+                </select>
+              </div>
+              <div class="admin-field">
+                <label for="adminCoverDesign">Cover design</label>
+                <select id="adminCoverDesign" class="admin-select">
+                  <option value="book">Book</option>
+                  <option value="film">Film</option>
+                  <option value="clean">Clean</option>
+                </select>
+              </div>
+              <div class="admin-field">
+                <label for="adminCoverFocal">Cover focal</label>
+                <select id="adminCoverFocal" class="admin-select">
+                  <option value="center">Center</option>
+                  <option value="top">Top</option>
+                  <option value="bottom">Bottom</option>
+                </select>
+              </div>
+              <div class="admin-field">
+                <label for="adminCoverPhoto">Cover photo</label>
+                <select id="adminCoverPhoto" class="admin-select"></select>
+              </div>
+              <div class="admin-field">
+                <p class="admin-subtitle">Cover picker</p>
+                <div id="adminCoverPicker" class="admin-cover-picker"></div>
+              </div>
+            </div>
+            <div class="admin-actions">
+              <button id="saveAlbumSettings" type="button" class="admin-button">保存</button>
+            </div>
+          </section>
+
+          <section class="admin-panel">
+            <h2>Google Drive connection</h2>
+            <div class="admin-fields">
+              <div class="admin-field">
+                <label for="googleDriveCallbackUrl">Callback URL</label>
+                <input id="googleDriveCallbackUrl" class="admin-input" type="text" readonly value="{{ drive_oauth.callback_url }}">
+              </div>
+            </div>
+            <div class="admin-actions">
+              <a id="googleDriveConnectLink" class="admin-button" href="{{ drive_oauth.connect_url }}">Google Drive を接続</a>
+              <a id="googleDriveDisconnectLink" class="admin-button secondary" href="{{ drive_oauth.disconnect_url }}" {% if not drive_oauth.connected %}hidden{% endif %}>接続を解除</a>
+            </div>
+          </section>
+
+          <section class="admin-panel">
+            <h2>Share and notice</h2>
+            <div class="admin-fields">
+              <div class="admin-field">
+                <label for="driveShareUrl">Share URL</label>
+                <input id="driveShareUrl" class="admin-input" type="text" readonly>
+              </div>
+              <div class="admin-actions">
+                <button id="copyDriveShareUrl" type="button" class="admin-button secondary">URLをコピー</button>
+                <button id="syncDriveFolder" type="button" class="admin-button secondary">Drive同期</button>
+              </div>
+              <div class="admin-field">
+                <label for="adminNotice">Admin notice</label>
+                <textarea id="adminNotice" class="admin-textarea">{{ session.metadata_json.admin_notice }}</textarea>
+              </div>
+            </div>
+            <div class="admin-actions">
+              <button id="saveAdminNotice" type="button" class="admin-button">Noticeを保存</button>
+            </div>
+          </section>
+        </div>
+
+        <aside class="admin-panel">
+          <h2>Public preview</h2>
+          <div id="adminDrivePreview"></div>
+        </aside>
+      </section>
+    </main>
+    <script>
+      window.__ADMIN_BOOT__ = {{ {"token": session.admin_token, "features": features}|tojson }};
+    </script>
+    <script src="{{ url_for('static', filename='admin_drive.js', v=asset_version) }}"></script>
+  </body>
+</html>

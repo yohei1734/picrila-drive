@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ja">
+  {% set drive_title = session.title.replace("セレクト", "ギャラリー") if session.title else session.title %}
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow,noarchive">
+    <title>{{ drive_title }} | Piclira Drive</title>
+    <link rel="icon" href="{{ url_for('static', filename='piclira-logo.png', v=asset_version) }}">
+    <link rel="preconnect" href="https://drive.google.com">
+    <link rel="dns-prefetch" href="https://drive.google.com">
+    <link rel="stylesheet" href="{{ url_for('static', filename='drive.css', v=asset_version) }}">
+  </head>
+  {% set cover_orientation = "landscape" if cover_photo and (cover_photo.width or 0) >= (cover_photo.height or 0) else "portrait" %}
+  <body class="drive-body drive-layout-{{ drive_layout }} drive-cover-{{ drive_cover_design }} drive-cover-focal-{{ drive_cover_focal }} drive-cover-orientation-{{ cover_orientation }}" data-token="{{ session.token }}">
+    <header class="drive-hero">
+      {% if cover_photo %}
+      {% set cover_thumb_url = cover_photo.drive_thumb_url %}
+      {% set cover_full_url = cover_photo.drive_full_url or cover_photo.drive_thumb_url %}
+      <img class="drive-hero-image" src="{{ cover_full_url }}" {% if cover_thumb_url and cover_full_url and cover_thumb_url != cover_full_url %}srcset="{{ cover_thumb_url }} 1200w, {{ cover_full_url }} 2400w" sizes="100vw"{% endif %} alt="{{ drive_title }}" fetchpriority="high" decoding="async">
+      {% endif %}
+      <div class="drive-hero-shade"></div>
+      <div class="drive-hero-copy">
+        <h1>{{ drive_title }}</h1>
+      </div>
+    </header>
+
+    <main id="gallery" class="drive-gallery-wrap">
+      {% if session.metadata_json.admin_notice %}
+      <section class="drive-gallery-message">
+        <p>{{ session.metadata_json.admin_notice }}</p>
+      </section>
+      {% endif %}
+      <section class="drive-gallery" id="driveGallery">
+        {% for photo in photos %}
+        {% set photo_width = photo.width or 4 %}
+        {% set photo_height = photo.height or 5 %}
+        {% set photo_thumb_url = photo.drive_thumb_small_url or photo.drive_thumb_url %}
+        {% set photo_full_url = photo.drive_full_url or photo.drive_thumb_url %}
+        <article class="drive-photo-card" data-photo-index="{{ loop.index0 }}" style="--photo-ratio: {{ photo_width }} / {{ photo_height }};">
+          <button type="button" class="drive-photo-open" data-photo-index="{{ loop.index0 }}">
+            <img src="{{ photo_thumb_url }}" {% if photo_thumb_url and photo_full_url and photo_thumb_url != photo_full_url %}srcset="{{ photo_thumb_url }} 1200w, {{ photo_full_url }} 2400w" sizes="(max-width: 760px) calc(100vw - 36px), (max-width: 1180px) 50vw, 70vw"{% endif %} data-full="{{ photo_full_url }}" alt="{{ photo.file_name }}" loading="{{ 'eager' if loop.index <= 6 else 'lazy' }}" fetchpriority="{{ 'high' if loop.index <= 4 else 'low' }}" decoding="async">
+            <span>{{ "%02d"|format(loop.index) }}</span>
+          </button>
+          <button type="button" class="drive-like-button{% if photo.rating %} active{% endif %}" data-photo-id="{{ photo.id }}" aria-label="Like" aria-pressed="{{ 'true' if photo.rating else 'false' }}">
+            <span aria-hidden="true">{{ "♥" if photo.rating else "♡" }}</span>
+            <strong>{{ "Liked" if photo.rating else "Like" }}</strong>
+          </button>
+        </article>
+        {% endfor %}
+      </section>
+    </main>
+
+    <dialog id="driveViewer" class="drive-viewer">
+      <button type="button" id="driveCloseViewer" class="drive-viewer-close" aria-label="閉じる">×</button>
+      <button type="button" id="drivePrev" class="drive-viewer-nav prev" aria-label="前へ">‹</button>
+      <figure>
+        <img id="driveViewerImage" alt="">
+        <figcaption id="driveViewerCaption"></figcaption>
+      </figure>
+      <div class="drive-viewer-feedback" aria-label="写真へのリアクション">
+        <button type="button" id="driveViewerLike" class="drive-viewer-like" aria-label="Like" aria-pressed="false">
+          <span aria-hidden="true">♡</span>
+          <strong>Like</strong>
+        </button>
+        <label class="drive-viewer-comment">
+          <span>COMMENT</span>
+          <textarea id="driveViewerComment" rows="2" placeholder="コメント"></textarea>
+        </label>
+      </div>
+      <button type="button" id="driveNext" class="drive-viewer-nav next" aria-label="次へ">›</button>
+    </dialog>
+
+    <script>
+      window.__DRIVE_ALBUM_BOOT__ = {
+        photos: {{ drive_photos|tojson }},
+        layout: {{ drive_layout|tojson }},
+        coverDesign: {{ drive_cover_design|tojson }},
+        coverFocal: {{ drive_cover_focal|tojson }},
+        token: {{ session.token|tojson }},
+        shareUrl: {{ session.share_url|tojson }}
+      };
+    </script>
+    <script src="{{ url_for('static', filename='drive_album.js', v=asset_version) }}"></script>
+  </body>
+</html>
